@@ -1,0 +1,1915 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Intern Manpower Planner</title>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              black: '#111827',
+              dark: '#374151',
+              light: '#F3F4F6',
+              border: '#E5E7EB',
+              red: '#D32F2F',
+              'red-dark': '#B71C1C',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #F3F4F6;
+      color: #111827;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      height: 8px;
+      width: 8px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #F3F4F6;
+      border-radius: 9999px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+    /* Sticky columns for the spreadsheet matrix */
+    .sticky-col-1 {
+      position: sticky;
+      left: 0;
+      z-index: 20;
+    }
+    .sticky-col-2 {
+      position: sticky;
+      left: 165px;
+      z-index: 20;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.18s ease-out forwards;
+    }
+    /* Crisp spreadsheet cell borders */
+    .matrix-table th,
+    .matrix-table td {
+      border: 1px solid #D1D5DB;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex bg-[#F3F4F6] text-[#111827]">
+
+  <!-- ==================== MOBILE SIDEBAR BACKDROP ==================== -->
+  <div id="sidebar-backdrop" class="fixed inset-0 z-40 bg-[#0F172A]/60 backdrop-blur-[1px] hidden lg:hidden"></div>
+
+  <!-- ==================== LEFT SIDEBAR ==================== -->
+  <aside id="app-sidebar" class="fixed inset-y-0 left-0 z-50 w-64 bg-[#0F172A] text-white flex flex-col shrink-0 transform -translate-x-full lg:translate-x-0 lg:static transition-transform duration-200 ease-in-out shadow-xl lg:shadow-none">
+    <!-- Brand Header -->
+    <div class="px-5 py-4 border-b border-white/10 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-[#D32F2F] text-white flex items-center justify-center shrink-0 shadow-xs">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="text-sm font-bold leading-tight truncate">Intern Manpower</div>
+          <div class="text-[11px] text-slate-400 font-medium truncate">Planner</div>
+        </div>
+      </div>
+      <button id="btn-close-sidebar" type="button" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 cursor-pointer" aria-label="Close sidebar">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="flex-1 px-3 py-4 space-y-1.5 overflow-y-auto custom-scrollbar" aria-label="Main navigation">
+      <div class="px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">Modules</div>
+
+      <button
+        type="button"
+        data-page="timeline"
+        class="sidebar-nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-semibold transition cursor-pointer border-l-4 border-[#D32F2F] bg-white/10 text-white"
+      >
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+        </svg>
+        <span class="truncate">Timeline Matrix</span>
+      </button>
+
+      <button
+        type="button"
+        data-page="staff"
+        class="sidebar-nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition cursor-pointer border-l-4 border-transparent text-slate-300 hover:bg-white/5 hover:text-white"
+      >
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+        </svg>
+        <span class="truncate">Staff Directory</span>
+        <span id="sidebar-staff-count" class="ml-auto px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/10 text-slate-200">0</span>
+      </button>
+    </nav>
+
+    <!-- Sidebar Footer Info -->
+    <div class="p-4 border-t border-white/10 space-y-2.5 bg-[#0B1220]">
+      <div class="flex items-center justify-between text-xs">
+        <span class="text-slate-400">Active Interns</span>
+        <span id="sidebar-active-count" class="font-bold text-white px-2 py-0.5 rounded bg-[#D32F2F]/20 text-[#FCA5A5]">0</span>
+      </div>
+      <div class="flex items-center gap-2 text-[11px] text-slate-400">
+        <span class="w-2 h-2 rounded-full bg-[#D32F2F] animate-pulse shrink-0"></span>
+        <span>Anchored: Dec 18, 2026</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ==================== RIGHT APP SHELL ==================== -->
+  <div class="flex-1 flex flex-col min-w-0 min-h-screen">
+
+    <!-- ==================== HEADER ==================== -->
+    <header class="bg-white border-b border-[#E5E7EB] sticky top-0 z-30 shadow-xs">
+      <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-3.5">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+          <!-- Hamburger + Page Title -->
+          <div class="flex items-center gap-3">
+            <button
+              id="btn-open-sidebar"
+              type="button"
+              class="lg:hidden p-2 rounded-lg border border-[#E5E7EB] text-[#111827] hover:bg-[#F3F4F6] cursor-pointer"
+              aria-label="Open menu"
+            >
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+            </button>
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <h1 id="header-page-title" class="text-lg sm:text-xl font-bold text-[#111827] tracking-tight">Timeline Matrix</h1>
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#FEF2F2] text-[#D32F2F] border border-[#FECACA]">
+                  <span class="w-1.5 h-1.5 rounded-full bg-[#D32F2F] animate-pulse"></span>
+                  Today: Dec 18, 2026
+                </span>
+              </div>
+              <p id="header-page-subtitle" class="text-xs text-[#6B7280]">Project-by-Project Timeline Matrix &bull; Jan 2026 – Feb 2027</p>
+            </div>
+          </div>
+
+          <!-- Header Action Buttons -->
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              id="btn-reset-data"
+              type="button"
+              class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-[#374151] bg-white border border-[#D1D5DB] rounded-lg hover:bg-[#F3F4F6] transition cursor-pointer"
+            >
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+              Reset Sample Data
+            </button>
+
+            <button
+              id="btn-export-csv"
+              type="button"
+              class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-[#111827] bg-white border border-[#D1D5DB] rounded-lg hover:bg-[#F3F4F6] transition cursor-pointer"
+            >
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              Export CSV
+            </button>
+
+            <button
+              id="btn-add-project"
+              type="button"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#111827] rounded-lg hover:bg-[#374151] transition cursor-pointer shadow-xs"
+            >
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+              </svg>
+              Add Project
+            </button>
+
+            <button
+              id="btn-add-intern"
+              type="button"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#D32F2F] rounded-lg hover:bg-[#B71C1C] transition cursor-pointer shadow-xs"
+            >
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+              </svg>
+              Add New Staff
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ==================== PAGE 1: TIMELINE MATRIX ==================== -->
+    <main id="page-timeline" class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-5 space-y-4">
+
+      <!-- KPI Strip (Clickable Quick Filters) -->
+      <section id="kpi-container" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+        <!-- Populated dynamically -->
+      </section>
+
+      <!-- Controls Bar: Filters + View Switcher -->
+      <section class="bg-white rounded-xl border border-[#E5E7EB] p-3.5 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2.5 flex-1">
+          <!-- Search -->
+          <div class="relative flex-1 min-w-[180px] max-w-xs">
+            <svg class="w-4 h-4 text-[#9CA3AF] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <input
+              id="filter-search"
+              type="text"
+              placeholder="Search intern or project..."
+              class="w-full pl-9 pr-3 py-1.5 text-xs sm:text-sm bg-[#F3F4F6] border border-[#E5E7EB] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#D32F2F] focus:bg-white transition"
+            />
+          </div>
+
+          <!-- Batch Filter -->
+          <select
+            id="filter-batch"
+            class="px-3 py-1.5 text-xs sm:text-sm bg-white border border-[#E5E7EB] rounded-lg text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#D32F2F] cursor-pointer"
+          >
+            <option value="ALL">All Batches</option>
+          </select>
+
+          <!-- Role Filter -->
+          <select
+            id="filter-role"
+            class="px-3 py-1.5 text-xs sm:text-sm bg-white border border-[#E5E7EB] rounded-lg text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#D32F2F] cursor-pointer"
+          >
+            <option value="ALL">All Roles</option>
+          </select>
+
+          <button
+            id="btn-clear-filters"
+            type="button"
+            class="hidden text-xs font-semibold text-[#D32F2F] hover:underline px-1 cursor-pointer"
+          >
+            Clear Filters
+          </button>
+        </div>
+
+        <!-- View Switcher Tabs -->
+        <div class="inline-flex bg-[#F3F4F6] p-1 rounded-lg border border-[#E5E7EB] self-start lg:self-auto" role="tablist">
+          <button data-view="matrix" type="button" class="view-tab px-3 py-1.5 text-xs font-semibold rounded-md transition cursor-pointer">
+            By Project Matrix
+          </button>
+          <button data-view="table" type="button" class="view-tab px-3 py-1.5 text-xs font-medium rounded-md transition cursor-pointer">
+            Table View
+          </button>
+          <button data-view="batch" type="button" class="view-tab px-3 py-1.5 text-xs font-medium rounded-md transition cursor-pointer">
+            Batch Summary
+          </button>
+        </div>
+      </section>
+
+      <!-- Color Legend Strip -->
+      <section class="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-[#374151]">
+        <div class="flex flex-wrap items-center gap-4">
+          <span class="font-semibold text-[#111827]">Role Legend:</span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-4 h-3 rounded-xs border border-[#c98888]" style="background-color:#e6a2a2;"></span>
+            <span>PM</span>
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-4 h-3 rounded-xs border border-[#b4a7d6]" style="background-color:#d9d2e9;"></span>
+            <span>Design</span>
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-4 h-3 rounded-xs border border-[#4f81d1]" style="background-color:#6d9eeb;"></span>
+            <span>FE / BE / FE/BE</span>
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-4 h-3 rounded-xs bg-[#E5E7EB] border border-[#9CA3AF] flex items-center justify-center text-[8px] font-bold text-[#374151]">S</span>
+            <span>STOP (Paused Project)</span>
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-3 h-0 border-t-2 border-dashed border-[#D32F2F]"></span>
+            <span class="text-[#D32F2F] font-medium">Today (18/12/2026)</span>
+          </span>
+        </div>
+        <span class="text-[11px] text-[#6B7280] hidden sm:inline">Tip: Click any row or empty cell to edit dates, role, or profile</span>
+      </section>
+
+      <!-- Dynamic View Container -->
+      <section id="view-container">
+        <!-- Matrix / Table / Batch Summary rendered here -->
+      </section>
+
+    </main>
+
+    <!-- ==================== PAGE 2: STAFF DIRECTORY ==================== -->
+    <main id="page-staff" class="hidden flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-5 space-y-4">
+
+      <!-- Staff Summary KPI Strip -->
+      <section id="staff-kpi-container" class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <!-- Populated dynamically -->
+      </section>
+
+      <!-- Staff Toolbar -->
+      <section class="bg-white rounded-xl border border-[#E5E7EB] p-3.5 shadow-xs flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2.5 flex-1">
+          <!-- Search -->
+          <div class="relative flex-1 min-w-[200px] max-w-xs">
+            <svg class="w-4 h-4 text-[#9CA3AF] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <input
+              id="staff-search"
+              type="text"
+              placeholder="Search name, email, university..."
+              class="w-full pl-9 pr-3 py-1.5 text-xs sm:text-sm bg-[#F3F4F6] border border-[#E5E7EB] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#D32F2F] focus:bg-white transition"
+            />
+          </div>
+
+          <select id="staff-filter-project" class="px-3 py-1.5 text-xs sm:text-sm bg-white border border-[#E5E7EB] rounded-lg text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#D32F2F] cursor-pointer">
+            <option value="ALL">All Projects</option>
+          </select>
+
+          <select id="staff-filter-role" class="px-3 py-1.5 text-xs sm:text-sm bg-white border border-[#E5E7EB] rounded-lg text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#D32F2F] cursor-pointer">
+            <option value="ALL">All Roles</option>
+          </select>
+
+          <select id="staff-filter-status" class="px-3 py-1.5 text-xs sm:text-sm bg-white border border-[#E5E7EB] rounded-lg text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#D32F2F] cursor-pointer">
+            <option value="ALL">All Statuses</option>
+            <option value="Active">Active</option>
+            <option value="Ending Soon">Ending Soon (≤30d)</option>
+            <option value="Upcoming">Upcoming</option>
+            <option value="Completed">Completed</option>
+            <option value="TBD">TBD / Unassigned</option>
+          </select>
+
+          <select id="staff-filter-batch" class="px-3 py-1.5 text-xs sm:text-sm bg-white border border-[#E5E7EB] rounded-lg text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#D32F2F] cursor-pointer">
+            <option value="ALL">All Batches</option>
+          </select>
+
+          <button id="btn-staff-clear-filters" type="button" class="hidden text-xs font-semibold text-[#D32F2F] hover:underline px-1 cursor-pointer">
+            Clear
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Table / Card Toggle -->
+          <div class="inline-flex bg-[#F3F4F6] p-1 rounded-lg border border-[#E5E7EB]" role="tablist">
+            <button data-staff-view="table" type="button" class="staff-view-tab px-2.5 py-1 text-xs font-semibold rounded-md transition cursor-pointer bg-white text-[#111827] shadow-xs">
+              Table
+            </button>
+            <button data-staff-view="cards" type="button" class="staff-view-tab px-2.5 py-1 text-xs font-medium rounded-md transition cursor-pointer text-[#374151]">
+              Cards
+            </button>
+          </div>
+
+          <button id="btn-export-staff-csv" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#111827] bg-white border border-[#D1D5DB] rounded-lg hover:bg-[#F3F4F6] transition cursor-pointer">
+            Export Staff CSV
+          </button>
+        </div>
+      </section>
+
+      <!-- Staff Directory Container -->
+      <section id="staff-view-container">
+        <!-- Table or Card Grid rendered here -->
+      </section>
+
+    </main>
+
+    <!-- ==================== FOOTER ==================== -->
+    <footer class="bg-white border-t border-[#E5E7EB] py-3.5 mt-6">
+      <div class="max-w-[1440px] mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#6B7280]">
+        <span>Intern Manpower Planner &bull; Changes saved automatically in LocalStorage</span>
+        <span>Reference Date: December 18, 2026</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ==================== FLOATING TOOLTIP ==================== -->
+  <div id="bar-tooltip" class="fixed z-50 hidden pointer-events-none bg-[#111827] text-white rounded-xl shadow-2xl px-3.5 py-2.5 text-xs max-w-[260px] border border-[#374151]">
+    <!-- Populated on hover -->
+  </div>
+
+  <!-- ==================== ADD / EDIT INTERN MODAL ==================== -->
+  <div id="intern-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-[#111827]/60 backdrop-blur-[2px] p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-[#E5E7EB] w-full max-w-2xl max-h-[90vh] flex flex-col animate-fade-in overflow-hidden">
+      <div class="px-6 py-4 border-b border-[#E5E7EB] flex items-center justify-between bg-[#F9FAFB]">
+        <div>
+          <h2 id="intern-modal-title" class="text-base font-bold text-[#111827]">Edit Intern</h2>
+          <p class="text-xs text-[#6B7280]">Updates sync automatically between Timeline Matrix and Staff Directory.</p>
+        </div>
+        <button id="btn-close-intern-modal" type="button" class="p-1.5 rounded-lg text-[#374151] hover:bg-[#E5E7EB] transition cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="intern-form" class="px-6 py-5 space-y-5 overflow-y-auto custom-scrollbar flex-1">
+        <input type="hidden" id="field-id" />
+
+        <!-- Section 1: Placement & Timeline -->
+        <div class="space-y-3">
+          <h3 class="text-[11px] font-bold uppercase tracking-wider text-[#6B7280] border-b border-[#E5E7EB] pb-1">Placement &amp; Timeline</h3>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="field-name" class="block text-xs font-semibold text-[#111827] mb-1">Full Name <span class="text-[#D32F2F]">*</span></label>
+              <input id="field-name" type="text" required placeholder="e.g., Khairul Anuar" class="w-full px-3 py-2 text-sm border border-[#D1D5DB] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#D32F2F]" />
+            </div>
+            <div>
+              <label for="field-role" class="block text-xs font-semibold text-[#111827] mb-1">Role <span class="text-[#D32F2F]">*</span></label>
+              <input id="field-role" list="role-datalist" required placeholder="PM, Design, FE, BE, FE/BE" class="w-full px-3 py-2 text-sm border border-[#D1D5DB] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#D32F2F]" />
+              <datalist id="role-datalist">
+                <option value="PM"></option>
+                <option value="Design"></option>
+                <option value="FE"></option>
+                <option value="BE"></option>
+                <option value="FE/BE"></option>
+                <option value="QA"></option>
+                <option value="Other"></option>
+              </datalist>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="field-project" class="block text-xs font-semibold text-[#111827] mb-1">Assigned Project <span class="text-[#D32F2F]">*</span></label>
+              <input id="field-project" list="project-datalist" required placeholder="Select or type project" class="w-full px-3 py-2 text-sm border border-[#D1D5DB] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#D32F2F]" />
+              <datalist id="project-datalist"></datalist>
+            </div>
+            <div>
+              <label for="field-batch" class="block text-xs font-semibold text-[#111827] mb-1">Batch</label>
+              <input id="field-batch" list="batch-datalist" placeholder="e.g., Batch 1 - Aug 2026" class="w-full px-3 py-2 text-sm border border-[#D1D5DB] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#D32F2F]" />
+              <datalist id="batch-datalist"></datalist>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="field-start" class="block text-xs font-semibold text-[#111827] mb-1">Start Date</label>
+              <input id="field-start" type="date" class="w-full px-3 py-2 text-sm border border-[#D1D5DB] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#D32F2F]" />
+            </div>
+            <div>
+              <label for="field-end" class="block text-xs font-semibold text-[#111827] mb-1">End Date</label>
+              <input id="field-end" type="date" class="w-full px-3 py-2 text-sm border border-[#D1D5DB] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#D32F2F]" />
+            </div>
+          </div>
+
+          <!-- Live Preview -->
+          <div id="live-preview-box" class="rounded-lg bg-[#F3F4F6] border border-[#E5E7EB] px-3.5 py-2.5 flex items-center justify-between text-xs">
+            <span id="live-preview-dates" class="text-[#374151]">Set dates to preview timeline span</span>
+            <span id="live-preview-days" class="font-semibold text-[#111827]"></span>
+          </div>
+        </div>
+
+        <!-- Section 2: Personal & Academic Details -->
+        <div class="space-y-3">
+          <h3 class="text-[11px] font-bold uppercase tracking-wider text-[#6B7280] border-b border-[#E5E7EB] pb-1">Contact &amp; Academic Details</h3>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="field-email" class="block text-xs font-semibold text-[#111827] mb-1">Email Address</label>
+              <input id="field-email" type="email" placeholder="intern@company.com" class="w-full px-3 py-2 text-sm border border-[#D1D5DB] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#D32F2F]" />
+            </div>
+            <div>
+              <label for="field-phone" class="block text-xs font-semibold text-[#111827] mb-1">Phone Number</label>
+              <input id="field-phone" type="tel" placeholder="+60 12-345 6789" class="w-full px-3 py-2 text-sm border border-[#D1D5DB] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#D32F2F]" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="field-university" class="block text-xs font-semibold text-[#111827] mb-1">University / Institution</label>
+              <input id="field-university" type="text" placeholder="e.g., UiTM Shah Alam" class="w-full px-3 py-2 text-sm border border-[#D1D5DB] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#D32F2F]" />
+            </div>
+            <div>
+              <label for="field-course" class="block text-xs font-semibold text-[#111827] mb-1">Course / Major</label>
+              <input id="field-course" type="text" placeholder="e.g., BSc Software Engineering" class="w-full px-3 py-2 text-sm border border-[#D1D5DB] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#D32F2F]" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="field-supervisor" class="block text-xs font-semibold text-[#111827] mb-1">Supervisor / Mentor</label>
+              <input id="field-supervisor" type="text" placeholder="e.g., En. Razak" class="w-full px-3 py-2 text-sm border border-[#D1D5DB] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#D32F2F]" />
+            </div>
+            <div>
+              <label for="field-emergency" class="block text-xs font-semibold text-[#111827] mb-1">Emergency Contact</label>
+              <input id="field-emergency" type="text" placeholder="Name &amp; phone number" class="w-full px-3 py-2 text-sm border border-[#D1D5DB] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#D32F2F]" />
+            </div>
+          </div>
+
+          <div>
+            <label for="field-notes" class="block text-xs font-semibold text-[#111827] mb-1">Allowance / Notes</label>
+            <textarea id="field-notes" rows="2" placeholder="Monthly allowance, laptop ID, handover notes..." class="w-full px-3 py-2 text-sm border border-[#D1D5DB] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#D32F2F] resize-none"></textarea>
+          </div>
+        </div>
+
+        <!-- Error Box -->
+        <div id="intern-form-error" class="hidden rounded-lg bg-[#FEF2F2] border border-[#FECACA] px-3 py-2 text-xs font-medium text-[#D32F2F]"></div>
+
+        <!-- Buttons -->
+        <div class="pt-3 border-t border-[#E5E7EB] flex items-center justify-between gap-2">
+          <button
+            id="btn-delete-intern"
+            type="button"
+            class="hidden px-3.5 py-2 text-xs font-semibold text-[#D32F2F] bg-[#FEF2F2] hover:bg-[#FEE2E2] rounded-lg transition cursor-pointer"
+          >
+            Delete Staff
+          </button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button id="btn-cancel-intern" type="button" class="px-4 py-2 text-xs font-medium text-[#374151] bg-white border border-[#D1D5DB] rounded-lg hover:bg-[#F3F4F6] transition cursor-pointer">
+              Cancel
+            </button>
+            <button type="submit" class="px-5 py-2 text-xs font-semibold text-white bg-[#D32F2F] rounded-lg hover:bg-[#B71C1C] transition cursor-pointer">
+              Save Staff Details
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== ADD PROJECT MODAL ==================== -->
+  <div id="project-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-[#111827]/60 backdrop-blur-[2px] p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-[#E5E7EB] w-full max-w-md animate-fade-in overflow-hidden">
+      <div class="px-6 py-4 border-b border-[#E5E7EB] flex items-center justify-between bg-[#F9FAFB]">
+        <h2 class="text-base font-bold text-[#111827]">Add New Project</h2>
+        <button id="btn-close-project-modal" type="button" class="p-1.5 rounded-lg text-[#374151] hover:bg-[#E5E7EB] transition cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <form id="project-form" class="px-6 py-5 space-y-4">
+        <div>
+          <label for="field-proj-name" class="block text-xs font-semibold text-[#111827] mb-1">Project Name <span class="text-[#D32F2F]">*</span></label>
+          <input id="field-proj-name" type="text" required placeholder="e.g., GEP Drone" class="w-full px-3 py-2 text-sm border border-[#D1D5DB] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#D32F2F]" />
+        </div>
+        <div>
+          <label for="field-proj-status" class="block text-xs font-semibold text-[#111827] mb-1">Initial Status</label>
+          <select id="field-proj-status" class="w-full px-3 py-2 text-sm border border-[#D1D5DB] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#D32F2F] cursor-pointer">
+            <option value="ACTIVE">Active</option>
+            <option value="STOP">STOP (Paused)</option>
+          </select>
+        </div>
+        <div id="project-form-error" class="hidden rounded-lg bg-[#FEF2F2] border border-[#FECACA] px-3 py-2 text-xs font-medium text-[#D32F2F]"></div>
+        <div class="pt-3 border-t border-[#E5E7EB] flex items-center justify-end gap-2">
+          <button id="btn-cancel-project" type="button" class="px-4 py-2 text-xs font-medium text-[#374151] bg-white border border-[#D1D5DB] rounded-lg hover:bg-[#F3F4F6] transition cursor-pointer">
+            Cancel
+          </button>
+          <button type="submit" class="px-5 py-2 text-xs font-semibold text-white bg-[#111827] rounded-lg hover:bg-[#374151] transition cursor-pointer">
+            Create Project
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== CONFIRMATION MODAL ==================== -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-[#111827]/60 backdrop-blur-[2px] p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-[#E5E7EB] w-full max-w-sm p-6 animate-fade-in">
+      <h3 id="confirm-title" class="text-base font-bold text-[#111827] mb-2">Confirm Action</h3>
+      <p id="confirm-message" class="text-sm text-[#374151] mb-5">Are you sure?</p>
+      <div class="flex items-center justify-end gap-2">
+        <button id="btn-confirm-cancel" type="button" class="px-4 py-2 text-xs font-medium text-[#374151] bg-white border border-[#D1D5DB] rounded-lg hover:bg-[#F3F4F6] transition cursor-pointer">Cancel</button>
+        <button id="btn-confirm-ok" type="button" class="px-4 py-2 text-xs font-semibold text-white bg-[#D32F2F] rounded-lg hover:bg-[#B71C1C] transition cursor-pointer">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST ==================== -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-[#111827] text-white px-4 py-2.5 rounded-xl shadow-lg text-xs font-medium flex items-center gap-2 animate-fade-in">
+    <svg class="w-4 h-4 text-[#22C55E]" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+    </svg>
+    <span id="toast-message">Saved</span>
+  </div>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // TODO: Replace these placeholders with your actual Firebase Web App config
+    const DEFAULT_FIREBASE_CONFIG = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT.firebaseapp.com",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_PROJECT.firebasestorage.app",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
+
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+    const firebaseConfig = typeof __firebase_config !== 'undefined'
+      ? JSON.parse(__firebase_config)
+      : DEFAULT_FIREBASE_CONFIG;
+    const isFirebaseConfigured = firebaseConfig.apiKey && !String(firebaseConfig.apiKey).startsWith('YOUR_');
+
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let stateDocRef = null;
+
+    (function () {
+      'use strict';
+
+      const TODAY_STR = '2026-12-18';
+      const STORAGE_KEY = 'intern_manpower_matrix_v3';
+
+      // 14 Monthly Columns: Jan 2026 – Feb 2027
+      const MONTHS = [
+        { key: '2026-01', year: 2026, month: 0, label: 'Jan' },
+        { key: '2026-02', year: 2026, month: 1, label: 'Feb' },
+        { key: '2026-03', year: 2026, month: 2, label: 'Mar' },
+        { key: '2026-04', year: 2026, month: 3, label: 'Apr' },
+        { key: '2026-05', year: 2026, month: 4, label: 'May' },
+        { key: '2026-06', year: 2026, month: 5, label: 'Jun' },
+        { key: '2026-07', year: 2026, month: 6, label: 'July' },
+        { key: '2026-08', year: 2026, month: 7, label: 'Aug' },
+        { key: '2026-09', year: 2026, month: 8, label: 'Sept' },
+        { key: '2026-10', year: 2026, month: 9, label: 'Oct' },
+        { key: '2026-11', year: 2026, month: 10, label: 'Nov' },
+        { key: '2026-12', year: 2026, month: 11, label: 'Dec' },
+        { key: '2027-01', year: 2027, month: 0, label: "Jan '27" },
+        { key: '2027-02', year: 2027, month: 1, label: "Feb '27" },
+      ];
+
+      // Exact Default Projects & Interns from user's reference image
+      const DEFAULT_DATA = {
+        projects: [
+          { name: 'GEP Team', status: 'ACTIVE' },
+          { name: 'GEP Apps', status: 'ACTIVE' },
+          { name: 'GEP OPS Apps', status: 'ACTIVE' },
+          { name: 'GEP CMS', status: 'ACTIVE' },
+          { name: 'HR & Payroll', status: 'STOP' },
+          { name: 'Online Claim System', status: 'ACTIVE' },
+        ],
+        interns: [
+          {
+            id: 'i-1', name: 'Amir', project: 'GEP Team', role: 'PM', startDate: '2026-08-03', endDate: '2027-02-05', batch: 'Batch Aug 2026',
+            email: 'amir.hakim@intern.gep.com.my', phone: '+60 12-340 8812', university: 'UiTM Shah Alam', course: 'BSc Information Management', supervisor: 'Pn. Nadia', emergency: 'Hakim (Father) +60 12-340 0011', notes: 'Allowance: RM1,200/mo'
+          },
+          {
+            id: 'i-2', name: 'Zekry', project: 'GEP Team', role: 'Design', startDate: '2026-09-07', endDate: '2027-02-19', batch: 'Batch Sept 2026',
+            email: 'zekry.danial@intern.gep.com.my', phone: '+60 17-892 4410', university: 'MMU Cyberjaya', course: 'BA Interface Design', supervisor: 'Pn. Nadia', emergency: 'Rosli (Father) +60 17-892 0009', notes: 'Allowance: RM1,100/mo • UI/UX kit owner'
+          },
+          {
+            id: 'i-3', name: 'Khairul', project: 'GEP Apps', role: 'FE', startDate: '2026-08-03', endDate: '2027-01-14', batch: 'Batch Aug 2026',
+            email: 'khairul.anuar@intern.gep.com.my', phone: '+60 19-221 7743', university: 'UTM Skudai', course: 'BSc Software Engineering', supervisor: 'En. Faizal', emergency: 'Aminah (Mother) +60 19-221 1122', notes: 'Allowance: RM1,200/mo • Priority handover'
+          },
+          {
+            id: 'i-4', name: 'Adam', project: 'GEP OPS Apps', role: 'FE', startDate: '2026-09-01', endDate: '2027-02-19', batch: 'Batch Sept 2026',
+            email: 'adam.harith@intern.gep.com.my', phone: '+60 13-554 9021', university: 'UKM Bangi', course: 'BSc Computer Science', supervisor: 'En. Faizal', emergency: 'Harith (Father) +60 13-554 0088', notes: 'Allowance: RM1,100/mo'
+          },
+          {
+            id: 'i-5', name: 'Aiman', project: 'GEP OPS Apps', role: 'FE', startDate: '2026-09-07', endDate: '2027-02-19', batch: 'Batch Sept 2026',
+            email: 'aiman.syafiq@intern.gep.com.my', phone: '+60 11-609 3314', university: 'UPM Serdang', course: 'BSc Software Engineering', supervisor: 'En. Faizal', emergency: 'Salma (Mother) +60 11-609 2210', notes: 'Allowance: RM1,100/mo'
+          },
+          {
+            id: 'i-6', name: 'Mustaqim', project: 'GEP CMS', role: 'FE', startDate: '2026-09-01', endDate: '2027-02-05', batch: 'Batch Sept 2026',
+            email: 'mustaqim.ali@intern.gep.com.my', phone: '+60 14-772 5601', university: 'UM Kuala Lumpur', course: 'BSc Information Systems', supervisor: 'En. Razak', emergency: 'Ali (Father) +60 14-772 1000', notes: 'Allowance: RM1,200/mo'
+          },
+          {
+            id: 'i-7', name: 'Maisarah', project: 'GEP CMS', role: 'BE', startDate: null, endDate: null, batch: 'TBD',
+            email: 'maisarah.nur@intern.gep.com.my', phone: '+60 16-441 9982', university: 'UTeM Melaka', course: 'BSc Database Technology', supervisor: 'En. Razak', emergency: 'Zainab (Mother) +60 16-441 0044', notes: 'Pending official start date confirmation'
+          },
+          {
+            id: 'i-8', name: 'Muaz', project: 'Online Claim System', role: 'FE/BE', startDate: '2026-08-03', endDate: '2027-01-15', batch: 'Batch Aug 2026',
+            email: 'muaz.fadhil@intern.gep.com.my', phone: '+60 18-330 6129', university: 'IIUM Gombak', course: 'BSc Computer Science', supervisor: 'En. Razak', emergency: 'Fadhil (Father) +60 18-330 0019', notes: 'Allowance: RM1,200/mo • Full-stack owner'
+          },
+        ]
+      };
+
+      // State
+      let state = loadState();
+      let currentPage = 'timeline'; // 'timeline' | 'staff'
+      let currentView = 'matrix'; // 'matrix' | 'table' | 'batch'
+      let staffView = 'table'; // 'table' | 'cards'
+      let filters = { search: '', batch: 'ALL', role: 'ALL', kpi: 'ALL' };
+      let staffFilters = { search: '', project: 'ALL', role: 'ALL', status: 'ALL', batch: 'ALL' };
+      let sortState = { key: 'endDate', dir: 'asc' };
+      let pendingConfirm = null;
+
+      // -------------------- SIDEBAR NAVIGATION --------------------
+      const sidebarEl = document.getElementById('app-sidebar');
+      const sidebarBackdrop = document.getElementById('sidebar-backdrop');
+
+      function openMobileSidebar() {
+        sidebarEl.classList.remove('-translate-x-full');
+        sidebarBackdrop.classList.remove('hidden');
+      }
+      function closeMobileSidebar() {
+        sidebarEl.classList.add('-translate-x-full');
+        sidebarBackdrop.classList.add('hidden');
+      }
+
+      document.getElementById('btn-open-sidebar').addEventListener('click', openMobileSidebar);
+      document.getElementById('btn-close-sidebar').addEventListener('click', closeMobileSidebar);
+      sidebarBackdrop.addEventListener('click', closeMobileSidebar);
+
+      function switchPage(page) {
+        currentPage = page;
+        document.getElementById('page-timeline').classList.toggle('hidden', page !== 'timeline');
+        document.getElementById('page-staff').classList.toggle('hidden', page !== 'staff');
+
+        document.getElementById('header-page-title').textContent = page === 'timeline' ? 'Timeline Matrix' : 'Staff Directory';
+        document.getElementById('header-page-subtitle').textContent =
+          page === 'timeline'
+            ? 'Project-by-Project Timeline Matrix • Jan 2026 – Feb 2027'
+            : 'Complete Intern Staff Profiles, Contact Info & Placement Details';
+
+        document.querySelectorAll('.sidebar-nav-btn').forEach((btn) => {
+          const isActive = btn.getAttribute('data-page') === page;
+          btn.className = isActive
+            ? 'sidebar-nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-semibold transition cursor-pointer border-l-4 border-[#D32F2F] bg-white/10 text-white'
+            : 'sidebar-nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition cursor-pointer border-l-4 border-transparent text-slate-300 hover:bg-white/5 hover:text-white';
+        });
+
+        closeMobileSidebar();
+        renderAll();
+      }
+
+      document.querySelectorAll('.sidebar-nav-btn').forEach((btn) => {
+        btn.addEventListener('click', () => switchPage(btn.getAttribute('data-page')));
+      });
+
+      function updateSidebarStats() {
+        const enriched = state.interns.map((i) => ({ ...i, meta: getInternMeta(i) }));
+        const activeCount = enriched.filter((i) => i.meta.status === 'Active' || i.meta.status === 'Ending Soon').length;
+        document.getElementById('sidebar-staff-count').textContent = state.interns.length;
+        document.getElementById('sidebar-active-count').textContent = activeCount;
+      }
+
+      function getInitials(name) {
+        return (name || '?').trim().split(/\s+/).slice(0, 2).map((w) => w[0].toUpperCase()).join('');
+      }
+
+      // -------------------- STORAGE & HELPERS --------------------
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.projects) && Array.isArray(parsed.interns)) {
+              return parsed;
+            }
+          }
+        } catch (e) {
+          console.error('Error loading state', e);
+        }
+        return JSON.parse(JSON.stringify(DEFAULT_DATA));
+      }
+
+      async function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          console.error('Error saving local cache', e);
+        }
+
+        if (db && currentUser && stateDocRef) {
+          try {
+            await setDoc(stateDocRef, {
+              projects: state.projects,
+              interns: state.interns,
+              updatedAt: new Date().toISOString()
+            });
+          } catch (e) {
+            console.error('Firestore save error:', e);
+            showToast('Cloud sync failed (check console)');
+          }
+        }
+      }
+
+      async function initFirebaseSync() {
+        if (!isFirebaseConfigured) {
+          console.info('Firebase config not set yet — running in local mode.');
+          return;
+        }
+        try {
+          const app = initializeApp(firebaseConfig);
+          db = getFirestore(app);
+          auth = getAuth(app);
+
+          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+            const cred = await signInWithCustomToken(auth, __initial_auth_token);
+            currentUser = cred.user;
+          } else {
+            const cred = await signInAnonymously(auth);
+            currentUser = cred.user;
+          }
+
+          if (!currentUser) return;
+
+          // Shared team document path (Rule 1 compliant)
+          stateDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'manpower_planner', 'main_state');
+
+          onSnapshot(
+            stateDocRef,
+            (snap) => {
+              if (snap.exists()) {
+                const data = snap.data();
+                if (data && Array.isArray(data.projects) && Array.isArray(data.interns)) {
+                  state = { projects: data.projects, interns: data.interns };
+                  renderAll();
+                }
+              } else {
+                // First time setup: seed Firestore with the current state
+                saveState();
+              }
+            },
+            (err) => {
+              console.error('Firestore listener error:', err);
+              showToast('Cloud listener error');
+            }
+          );
+
+          showToast('Connected to Firebase');
+        } catch (e) {
+          console.error('Firebase init error:', e);
+        }
+      }
+
+      function parseDate(str) {
+        if (!str) return null;
+        const [y, m, d] = str.split('-').map(Number);
+        return new Date(y, m - 1, d);
+      }
+
+      function formatDM(str) {
+        const d = parseDate(str);
+        if (!d) return '';
+        return `${d.getDate()}/${d.getMonth() + 1}`;
+      }
+
+      function formatFullDate(str) {
+        const d = parseDate(str);
+        if (!d) return 'TBD';
+        return d.toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' });
+      }
+
+      function diffDays(startStr, endStr) {
+        const a = parseDate(startStr);
+        const b = parseDate(endStr);
+        if (!a || !b) return null;
+        return Math.round((b.getTime() - a.getTime()) / (1000 * 60 * 60 * 24));
+      }
+
+      function getRoleColor(role) {
+        const r = (role || '').trim().toLowerCase();
+        if (r === 'pm' || r.includes('project')) {
+          return { bg: '#e6a2a2', border: '#d88c8c', text: '#111827' };
+        }
+        if (r === 'design' || r.includes('ui') || r.includes('ux')) {
+          return { bg: '#d9d2e9', border: '#c4b8df', text: '#111827' };
+        }
+        return { bg: '#6d9eeb', border: '#5487dc', text: '#111827' };
+      }
+
+      function getInternMeta(intern) {
+        if (!intern.startDate || !intern.endDate) {
+          return { status: 'TBD', daysLeft: null, label: 'Unassigned' };
+        }
+        const daysUntilStart = diffDays(TODAY_STR, intern.startDate);
+        const daysLeft = diffDays(TODAY_STR, intern.endDate);
+
+        if (daysUntilStart > 0) return { status: 'Upcoming', daysLeft, label: `Starts in ${daysUntilStart}d` };
+        if (daysLeft < 0) return { status: 'Completed', daysLeft, label: 'Completed' };
+        if (daysLeft <= 30) return { status: 'Ending Soon', daysLeft, label: `${daysLeft}d left` };
+        if (daysLeft <= 60) return { status: 'Active', daysLeft, label: `${daysLeft}d left` };
+        return { status: 'Active', daysLeft, label: `${daysLeft}d left` };
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      // -------------------- FILTERING --------------------
+      function getFilteredInterns() {
+        const q = filters.search.trim().toLowerCase();
+        return state.interns
+          .map((i) => ({ ...i, meta: getInternMeta(i) }))
+          .filter((i) => {
+            if (filters.batch !== 'ALL' && (i.batch || 'TBD') !== filters.batch) return false;
+            if (filters.role !== 'ALL' && i.role !== filters.role) return false;
+            if (filters.kpi === 'ACTIVE') {
+              if (i.meta.status !== 'Active' && i.meta.status !== 'Ending Soon') return false;
+            } else if (filters.kpi === 'ENDING30') {
+              if (i.meta.daysLeft === null || i.meta.daysLeft < 0 || i.meta.daysLeft > 30) return false;
+            } else if (filters.kpi === 'ENDING60') {
+              if (i.meta.daysLeft === null || i.meta.daysLeft < 0 || i.meta.daysLeft > 60) return false;
+            }
+            if (q) {
+              const hay = `${i.name} ${i.project} ${i.role} ${i.batch || ''}`.toLowerCase();
+              if (!hay.includes(q)) return false;
+            }
+            return true;
+          });
+      }
+
+      // -------------------- RENDER: KPI STRIP --------------------
+      function renderKPIs() {
+        const enriched = state.interns.map((i) => ({ ...i, meta: getInternMeta(i) }));
+        const totalInterns = enriched.length;
+        const activeNow = enriched.filter((i) => i.meta.status === 'Active' || i.meta.status === 'Ending Soon').length;
+        const ending30 = enriched.filter((i) => i.meta.daysLeft !== null && i.meta.daysLeft >= 0 && i.meta.daysLeft <= 30).length;
+        const ending60 = enriched.filter((i) => i.meta.daysLeft !== null && i.meta.daysLeft >= 0 && i.meta.daysLeft <= 60).length;
+        const activeProjects = state.projects.filter((p) => p.status === 'ACTIVE').length;
+        const pausedProjects = state.projects.filter((p) => p.status === 'STOP').length;
+
+        const cards = [
+          { id: 'ALL', label: 'Total Interns', value: totalInterns, sub: 'All tracked staff', border: 'border-t-[#111827]', valClass: 'text-[#111827]' },
+          { id: 'ACTIVE', label: 'Active Now', value: activeNow, sub: 'On Dec 18, 2026', border: 'border-t-[#1976D2]', valClass: 'text-[#1976D2]' },
+          { id: 'ENDING30', label: 'Ending ≤ 30 Days', value: ending30, sub: 'Immediate handover', border: 'border-t-[#D32F2F]', valClass: ending30 > 0 ? 'text-[#D32F2F]' : 'text-[#111827]', badge: ending30 > 0 ? 'ALERT' : '' },
+          { id: 'ENDING60', label: 'Ending ≤ 60 Days', value: ending60, sub: 'Plan replacements', border: 'border-t-[#FFB300]', valClass: 'text-[#B27B00]' },
+          { id: 'PROJECTS', label: 'Active / Paused', value: `${activeProjects} / ${pausedProjects}`, sub: `${pausedProjects} STOP project`, border: 'border-t-[#525252]', valClass: 'text-[#111827]' },
+        ];
+
+        const container = document.getElementById('kpi-container');
+        container.innerHTML = cards
+          .map((c) => {
+            const isSelected = filters.kpi === c.id;
+            return `
+            <button
+              type="button"
+              data-kpi="${c.id}"
+              class="kpi-btn text-left bg-white rounded-xl border border-[#E5E7EB] border-t-4 ${c.border} px-4 py-3 shadow-xs hover:shadow-md transition cursor-pointer ${
+                isSelected ? 'ring-2 ring-[#D32F2F] bg-[#FEF2F2]/30' : ''
+              }"
+            >
+              <div class="flex items-center justify-between gap-2 mb-0.5">
+                <span class="text-[11px] font-semibold text-[#374151]">${c.label}</span>
+                ${c.badge ? `<span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-[#D32F2F] text-white">${c.badge}</span>` : ''}
+              </div>
+              <div class="text-2xl font-extrabold ${c.valClass} tracking-tight leading-tight">${c.value}</div>
+              <div class="text-[10px] text-[#6B7280] mt-0.5">${c.sub}</div>
+            </button>`;
+          })
+          .join('');
+
+        container.querySelectorAll('.kpi-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-kpi');
+            if (id === 'PROJECTS') {
+              currentView = 'matrix';
+              filters.kpi = 'ALL';
+            } else {
+              filters.kpi = filters.kpi === id ? 'ALL' : id;
+            }
+            renderAll();
+          });
+        });
+      }
+
+      // -------------------- POPULATE FILTERS --------------------
+      function populateFilters() {
+        const batches = Array.from(new Set(state.interns.map((i) => i.batch || 'TBD'))).sort();
+        const batchSel = document.getElementById('filter-batch');
+        const curBatch = filters.batch;
+        batchSel.innerHTML = `<option value="ALL">All Batches</option>` + batches.map((b) => `<option value="${escapeHtml(b)}">${escapeHtml(b)}</option>`).join('');
+        batchSel.value = batches.includes(curBatch) || curBatch === 'ALL' ? curBatch : 'ALL';
+
+        const roles = Array.from(new Set(state.interns.map((i) => i.role))).sort();
+        const roleSel = document.getElementById('filter-role');
+        const curRole = filters.role;
+        roleSel.innerHTML = `<option value="ALL">All Roles</option>` + roles.map((r) => `<option value="${escapeHtml(r)}">${escapeHtml(r)}</option>`).join('');
+        roleSel.value = roles.includes(curRole) || curRole === 'ALL' ? curRole : 'ALL';
+
+        // Datalists
+        document.getElementById('project-datalist').innerHTML = state.projects.map((p) => `<option value="${escapeHtml(p.name)}"></option>`).join('');
+        document.getElementById('batch-datalist').innerHTML = batches.map((b) => `<option value="${escapeHtml(b)}"></option>`).join('');
+
+        const hasFilter = filters.search.trim() !== '' || filters.batch !== 'ALL' || filters.role !== 'ALL' || filters.kpi !== 'ALL';
+        document.getElementById('btn-clear-filters').classList.toggle('hidden', !hasFilter);
+
+        document.querySelectorAll('.view-tab').forEach((tab) => {
+          const active = tab.getAttribute('data-view') === currentView;
+          tab.className = active
+            ? 'view-tab px-3 py-1.5 text-xs font-semibold rounded-md transition cursor-pointer bg-white text-[#111827] shadow-xs'
+            : 'view-tab px-3 py-1.5 text-xs font-medium rounded-md transition cursor-pointer text-[#374151] hover:text-[#111827]';
+        });
+      }
+
+      // -------------------- RENDER: PROJECT TIMELINE MATRIX --------------------
+      function renderMatrixView(filteredInterns) {
+        const q = filters.search.trim().toLowerCase();
+        const totalCols = 2 + MONTHS.length; // Name + Role + 14 Months
+
+        const headerCells = MONTHS.map((m) => {
+          const isTodayMonth = m.key === '2026-12';
+          return `<th class="px-2 py-2.5 text-center text-xs font-semibold text-[#111827] bg-[#F9FAFB] min-w-[66px] relative ${
+            isTodayMonth ? 'bg-[#FEF2F2]/60 text-[#D32F2F]' : ''
+          }">
+            ${m.label}
+            ${isTodayMonth ? `<span class="block text-[9px] font-bold text-[#D32F2F] leading-none mt-0.5">TODAY</span>` : ''}
+          </th>`;
+        }).join('');
+
+        let tbodyHtml = '';
+
+        state.projects.forEach((proj) => {
+          const members = filteredInterns.filter((i) => i.project === proj.name);
+          const projMatchesSearch = q && proj.name.toLowerCase().includes(q);
+          const hasAnyFilter = filters.batch !== 'ALL' || filters.role !== 'ALL' || filters.kpi !== 'ALL' || q !== '';
+
+          // If filters are active and project has no matching interns (and name doesn't match search), hide it
+          if (hasAnyFilter && members.length === 0 && !projMatchesSearch) {
+            return;
+          }
+
+          const isStopped = proj.status === 'STOP';
+
+          // Project Header Row
+          tbodyHtml += `
+          <tr class="bg-[#8C8C8C] text-white">
+            <td colspan="${totalCols}" class="px-3 py-1.5 text-xs font-bold tracking-wide sticky-col-1 bg-[#8C8C8C]">
+              <div class="flex items-center justify-between gap-4">
+                <div class="flex items-center gap-2">
+                  <span>${escapeHtml(proj.name)}</span>
+                  ${isStopped ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#111827] text-white">PAUSED</span>` : ''}
+                </div>
+                <div class="flex items-center gap-2">
+                  <button
+                    type="button"
+                    data-toggle-project="${escapeHtml(proj.name)}"
+                    class="px-2 py-0.5 rounded text-[10px] font-semibold bg-white/20 hover:bg-white/30 text-white transition cursor-pointer"
+                  >
+                    ${isStopped ? 'Resume Project' : 'Set STOP'}
+                  </button>
+                  <button
+                    type="button"
+                    data-add-to-project="${escapeHtml(proj.name)}"
+                    class="px-2 py-0.5 rounded text-[10px] font-semibold bg-white text-[#111827] hover:bg-[#F3F4F6] transition cursor-pointer"
+                  >
+                    + Add Intern
+                  </button>
+                </div>
+              </div>
+            </td>
+          </tr>`;
+
+          if (isStopped) {
+            tbodyHtml += `
+            <tr class="bg-white">
+              <td class="sticky-col-1 bg-white px-3 py-2 text-center text-xs font-bold text-[#111827] tracking-widest border-r border-[#D1D5DB]">
+                STOP
+              </td>
+              <td class="sticky-col-2 bg-white px-2 py-2 text-xs text-[#9CA3AF] text-center">—</td>
+              ${MONTHS.map((m) => `<td class="relative bg-[#F9FAFB]/60 h-8">${m.key === '2026-12' ? todayLineHtml() : ''}</td>`).join('')}
+            </tr>`;
+            return;
+          }
+
+          if (members.length === 0) {
+            tbodyHtml += `
+            <tr class="bg-white">
+              <td colspan="${totalCols}" class="px-4 py-2 text-xs text-[#9CA3AF] italic">
+                No interns assigned to ${escapeHtml(proj.name)} yet.
+              </td>
+            </tr>`;
+            return;
+          }
+
+          // Intern Rows
+          members.forEach((intern) => {
+            const rc = getRoleColor(intern.role);
+            const sDate = parseDate(intern.startDate);
+            const eDate = parseDate(intern.endDate);
+            const sYM = sDate ? sDate.getFullYear() * 12 + sDate.getMonth() : null;
+            const eYM = eDate ? eDate.getFullYear() * 12 + eDate.getMonth() : null;
+            const hasDates = sYM !== null && eYM !== null;
+
+            const monthCells = MONTHS.map((m) => {
+              const curYM = m.year * 12 + m.month;
+              const isTodayMonth = m.key === '2026-12';
+              const isActive = hasDates && curYM >= sYM && curYM <= eYM;
+              const isStart = hasDates && curYM === sYM;
+              const isEnd = hasDates && curYM === eYM;
+
+              if (isActive) {
+                let text = '';
+                if (isStart && isEnd) text = `${formatDM(intern.startDate)}–${formatDM(intern.endDate)}`;
+                else if (isStart) text = formatDM(intern.startDate);
+                else if (isEnd) text = formatDM(intern.endDate);
+
+                return `
+                <td
+                  data-edit-id="${intern.id}"
+                  data-tooltip-id="${intern.id}"
+                  class="matrix-bar-cell relative px-1 py-1.5 text-center text-xs font-semibold cursor-pointer hover:brightness-95 transition select-none"
+                  style="background-color:${rc.bg}; color:${rc.text}; border-color:${rc.border};"
+                >
+                  ${isTodayMonth ? todayLineHtml() : ''}
+                  <span class="relative z-10">${text}</span>
+                </td>`;
+              }
+
+              return `
+              <td
+                data-edit-id="${intern.id}"
+                class="relative bg-white hover:bg-[#F3F4F6] transition cursor-pointer h-8 group"
+                title="${!hasDates ? 'Click to assign dates' : 'Click to edit ' + escapeHtml(intern.name)}"
+              >
+                ${isTodayMonth ? todayLineHtml() : ''}
+                ${!hasDates ? `<span class="opacity-0 group-hover:opacity-100 text-[9px] text-[#9CA3AF] flex items-center justify-center">+</span>` : ''}
+              </td>`;
+            }).join('');
+
+            tbodyHtml += `
+            <tr class="bg-white hover:bg-[#F9FAFB] transition">
+              <td data-edit-id="${intern.id}" class="sticky-col-1 bg-white px-3 py-1.5 text-xs font-medium text-[#111827] whitespace-nowrap cursor-pointer hover:text-[#D32F2F] transition w-[165px] min-w-[165px]">
+                ${escapeHtml(intern.name)}
+              </td>
+              <td data-edit-id="${intern.id}" class="sticky-col-2 bg-white px-2.5 py-1.5 text-xs text-[#374151] whitespace-nowrap cursor-pointer w-[84px] min-w-[84px]">
+                ${escapeHtml(intern.role)}
+              </td>
+              ${monthCells}
+            </tr>`;
+          });
+        });
+
+        if (!tbodyHtml) {
+          return `<div class="bg-white rounded-xl border border-[#E5E7EB] p-10 text-center text-sm text-[#6B7280]">No projects or interns match your current filters.</div>`;
+        }
+
+        return `
+        <div class="bg-white rounded-xl border border-[#D1D5DB] shadow-xs overflow-hidden">
+          <div class="overflow-x-auto custom-scrollbar">
+            <table class="matrix-table w-full border-collapse text-left">
+              <thead>
+                <tr>
+                  <th class="sticky-col-1 bg-[#F9FAFB] px-3 py-2.5 text-xs font-bold text-[#111827] w-[165px] min-w-[165px]">Name / Project</th>
+                  <th class="sticky-col-2 bg-[#F9FAFB] px-2.5 py-2.5 text-xs font-bold text-[#111827] w-[84px] min-w-[84px]">Role</th>
+                  ${headerCells}
+                </tr>
+              </thead>
+              <tbody>
+                ${tbodyHtml}
+              </tbody>
+            </table>
+          </div>
+        </div>`;
+      }
+
+      // Vertical dashed red line positioned inside Dec 2026 (~58% through the month for Dec 18)
+      function todayLineHtml() {
+        return `<div class="pointer-events-none absolute top-0 bottom-0 z-20 border-l-2 border-dashed border-[#D32F2F]" style="left: 58%;"></div>`;
+      }
+
+      // -------------------- RENDER: TABLE VIEW --------------------
+      function renderTableView(list) {
+        if (list.length === 0) {
+          return `<div class="bg-white rounded-xl border border-[#E5E7EB] p-10 text-center text-sm text-[#6B7280]">No interns match your filters.</div>`;
+        }
+
+        const sorted = [...list].sort((a, b) => {
+          let va, vb;
+          if (sortState.key === 'daysLeft') {
+            va = a.meta.daysLeft === null ? 9999 : a.meta.daysLeft;
+            vb = b.meta.daysLeft === null ? 9999 : b.meta.daysLeft;
+          } else {
+            va = (a[sortState.key] || 'zzz').toString().toLowerCase();
+            vb = (b[sortState.key] || 'zzz').toString().toLowerCase();
+          }
+          if (va < vb) return sortState.dir === 'asc' ? -1 : 1;
+          if (va > vb) return sortState.dir === 'asc' ? 1 : -1;
+          return 0;
+        });
+
+        const arrow = (k) => (sortState.key !== k ? '↕' : sortState.dir === 'asc' ? '↑' : '↓');
+
+        const rows = sorted
+          .map((i) => {
+            const rc = getRoleColor(i.role);
+            let badgeCls = 'bg-[#F3F4F6] text-[#374151]';
+            if (i.meta.status === 'Ending Soon') badgeCls = 'bg-[#FEF2F2] text-[#D32F2F] border border-[#FECACA]';
+            else if (i.meta.status === 'Active') badgeCls = 'bg-[#EFF6FF] text-[#1D4ED8] border border-[#BFDBFE]';
+            else if (i.meta.status === 'Completed') badgeCls = 'bg-[#F0FDF4] text-[#15803D] border border-[#BBF7D0]';
+
+            return `
+            <tr class="border-t border-[#E5E7EB] hover:bg-[#F9FAFB] transition">
+              <td class="px-4 py-2.5 text-xs font-semibold text-[#111827]">${escapeHtml(i.name)}</td>
+              <td class="px-4 py-2.5 text-xs text-[#374151]">${escapeHtml(i.project)}</td>
+              <td class="px-4 py-2.5">
+                <span class="inline-block px-2 py-0.5 rounded text-[11px] font-semibold" style="background:${rc.bg};color:${rc.text};">${escapeHtml(i.role)}</span>
+              </td>
+              <td class="px-4 py-2.5 text-xs text-[#374151]">${escapeHtml(i.batch || 'TBD')}</td>
+              <td class="px-4 py-2.5 text-xs text-[#374151]">${formatFullDate(i.startDate)}</td>
+              <td class="px-4 py-2.5 text-xs font-semibold text-[#111827]">${formatFullDate(i.endDate)}</td>
+              <td class="px-4 py-2.5">
+                <span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold ${badgeCls}">${i.meta.label}</span>
+              </td>
+              <td class="px-4 py-2.5 text-right whitespace-nowrap">
+                <button data-edit-id="${i.id}" type="button" class="text-xs font-semibold text-[#111827] hover:text-[#D32F2F] px-2 cursor-pointer">Edit</button>
+              </td>
+            </tr>`;
+          })
+          .join('');
+
+        return `
+        <div class="bg-white rounded-xl border border-[#E5E7EB] shadow-xs overflow-hidden">
+          <div class="overflow-x-auto custom-scrollbar">
+            <table class="w-full text-left border-collapse">
+              <thead class="bg-[#F3F4F6] text-[11px] font-bold text-[#374151] uppercase tracking-wider">
+                <tr>
+                  <th class="px-4 py-3 cursor-pointer" data-sort="name">Intern ${arrow('name')}</th>
+                  <th class="px-4 py-3 cursor-pointer" data-sort="project">Project ${arrow('project')}</th>
+                  <th class="px-4 py-3 cursor-pointer" data-sort="role">Role ${arrow('role')}</th>
+                  <th class="px-4 py-3 cursor-pointer" data-sort="batch">Batch ${arrow('batch')}</th>
+                  <th class="px-4 py-3 cursor-pointer" data-sort="startDate">Start Date ${arrow('startDate')}</th>
+                  <th class="px-4 py-3 cursor-pointer" data-sort="endDate">End Date ${arrow('endDate')}</th>
+                  <th class="px-4 py-3 cursor-pointer" data-sort="daysLeft">Status / Days Left ${arrow('daysLeft')}</th>
+                  <th class="px-4 py-3 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody>${rows}</tbody>
+            </table>
+          </div>
+        </div>`;
+      }
+
+      // -------------------- RENDER: BATCH SUMMARY --------------------
+      function renderBatchView(list) {
+        if (list.length === 0) {
+          return `<div class="bg-white rounded-xl border border-[#E5E7EB] p-10 text-center text-sm text-[#6B7280]">No interns match your filters.</div>`;
+        }
+        const groups = {};
+        list.forEach((i) => {
+          const b = i.batch || 'TBD';
+          if (!groups[b]) groups[b] = [];
+          groups[b].push(i);
+        });
+
+        const cards = Object.keys(groups)
+          .sort()
+          .map((batchName) => {
+            const members = groups[batchName].sort((a, b) => (a.endDate || '9999').localeCompare(b.endDate || '9999'));
+            const itemsHtml = members
+              .map((m) => {
+                const rc = getRoleColor(m.role);
+                return `
+                <div data-edit-id="${m.id}" class="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[#F9FAFB] border border-[#E5E7EB] hover:border-[#D32F2F] cursor-pointer transition">
+                  <div>
+                    <div class="text-xs font-bold text-[#111827]">${escapeHtml(m.name)} <span class="font-normal text-[#6B7280]">&bull; ${escapeHtml(m.project)}</span></div>
+                    <div class="text-[11px] text-[#6B7280] mt-0.5">${formatFullDate(m.startDate)} → ${formatFullDate(m.endDate)}</div>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <span class="px-2 py-0.5 rounded text-[10px] font-semibold" style="background:${rc.bg};color:${rc.text};">${escapeHtml(m.role)}</span>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${m.meta.status === 'Ending Soon' ? 'bg-[#FEF2F2] text-[#D32F2F]' : 'bg-[#E5E7EB] text-[#374151]'}">${m.meta.label}</span>
+                  </div>
+                </div>`;
+              })
+              .join('');
+
+            return `
+            <div class="bg-white rounded-xl border border-[#E5E7EB] border-t-4 border-t-[#111827] p-4 shadow-xs space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-bold text-[#111827]">${escapeHtml(batchName)}</h3>
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#F3F4F6] text-[#374151]">${members.length} intern${members.length > 1 ? 's' : ''}</span>
+              </div>
+              <div class="space-y-2">${itemsHtml}</div>
+            </div>`;
+          })
+          .join('');
+
+        return `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">${cards}</div>`;
+      }
+
+      // -------------------- MASTER RENDER --------------------
+      function renderAll() {
+        updateSidebarStats();
+        populateFilters();
+        renderKPIs();
+
+        const filtered = getFilteredInterns();
+        const viewEl = document.getElementById('view-container');
+
+        if (currentView === 'matrix') viewEl.innerHTML = renderMatrixView(filtered);
+        else if (currentView === 'table') viewEl.innerHTML = renderTableView(filtered);
+        else viewEl.innerHTML = renderBatchView(filtered);
+
+        renderStaffDirectory();
+
+        // Bind Edit clicks on intern rows/cells
+        viewEl.querySelectorAll('[data-edit-id]').forEach((el) => {
+          el.addEventListener('click', (e) => {
+            e.stopPropagation();
+            openInternModal(el.getAttribute('data-edit-id'));
+          });
+        });
+
+        // Bind Toggle Project STOP/ACTIVE
+        viewEl.querySelectorAll('[data-toggle-project]').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const pName = btn.getAttribute('data-toggle-project');
+            const proj = state.projects.find((p) => p.name === pName);
+            if (!proj) return;
+            proj.status = proj.status === 'STOP' ? 'ACTIVE' : 'STOP';
+            saveState();
+            renderAll();
+            showToast(`${pName} set to ${proj.status}`);
+          });
+        });
+
+        // Bind Add Intern directly into a project
+        viewEl.querySelectorAll('[data-add-to-project]').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            openInternModal(null, btn.getAttribute('data-add-to-project'));
+          });
+        });
+
+        // Bind table sort
+        viewEl.querySelectorAll('[data-sort]').forEach((th) => {
+          th.addEventListener('click', () => {
+            const k = th.getAttribute('data-sort');
+            if (sortState.key === k) sortState.dir = sortState.dir === 'asc' ? 'desc' : 'asc';
+            else {
+              sortState.key = k;
+              sortState.dir = 'asc';
+            }
+            renderAll();
+          });
+        });
+
+        // Bind hover tooltip on colored bar cells
+        const tooltip = document.getElementById('bar-tooltip');
+        viewEl.querySelectorAll('[data-tooltip-id]').forEach((cell) => {
+          cell.addEventListener('mouseenter', () => {
+            const intern = state.interns.find((i) => i.id === cell.getAttribute('data-tooltip-id'));
+            if (!intern) return;
+            const meta = getInternMeta(intern);
+            const rc = getRoleColor(intern.role);
+            tooltip.innerHTML = `
+              <div class="flex items-center justify-between gap-3 mb-1">
+                <span class="font-bold text-sm text-white">${escapeHtml(intern.name)}</span>
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold" style="background:${rc.bg};color:${rc.text};">${escapeHtml(intern.role)}</span>
+              </div>
+              <div class="text-[#D1D5DB] mb-1">${escapeHtml(intern.project)} &bull; ${escapeHtml(intern.batch || 'TBD')}</div>
+              <div class="text-[11px] text-[#E5E7EB]">${formatFullDate(intern.startDate)} → ${formatFullDate(intern.endDate)}</div>
+              <div class="mt-1.5 pt-1.5 border-t border-[#374151] font-semibold ${meta.daysLeft !== null && meta.daysLeft <= 30 ? 'text-[#F87171]' : 'text-[#60A5FA]'}">
+                ${meta.label} (from Dec 18, 2026)
+              </div>
+            `;
+            tooltip.classList.remove('hidden');
+          });
+          cell.addEventListener('mousemove', (e) => {
+            const x = Math.min(window.innerWidth - 270, e.clientX + 14);
+            const y = Math.min(window.innerHeight - 130, e.clientY + 14);
+            tooltip.style.left = `${x}px`;
+            tooltip.style.top = `${y}px`;
+          });
+          cell.addEventListener('mouseleave', () => {
+            tooltip.classList.add('hidden');
+          });
+        });
+      }
+
+      // -------------------- STAFF DIRECTORY MODULE --------------------
+      function getFilteredStaff() {
+        const q = staffFilters.search.trim().toLowerCase();
+        return state.interns
+          .map((i) => ({ ...i, meta: getInternMeta(i) }))
+          .filter((i) => {
+            if (staffFilters.project !== 'ALL' && i.project !== staffFilters.project) return false;
+            if (staffFilters.role !== 'ALL' && i.role !== staffFilters.role) return false;
+            if (staffFilters.status !== 'ALL' && i.meta.status !== staffFilters.status) return false;
+            if (staffFilters.batch !== 'ALL' && (i.batch || 'TBD') !== staffFilters.batch) return false;
+            if (q) {
+              const hay = `${i.name} ${i.email || ''} ${i.phone || ''} ${i.university || ''} ${i.course || ''} ${i.project} ${i.role} ${i.supervisor || ''}`.toLowerCase();
+              if (!hay.includes(q)) return false;
+            }
+            return true;
+          })
+          .sort((a, b) => a.name.localeCompare(b.name));
+      }
+
+      function renderStaffDirectory() {
+        const all = state.interns.map((i) => ({ ...i, meta: getInternMeta(i) }));
+        const total = all.length;
+        const active = all.filter((i) => i.meta.status === 'Active' || i.meta.status === 'Ending Soon').length;
+        const endingSoon = all.filter((i) => i.meta.daysLeft !== null && i.meta.daysLeft >= 0 && i.meta.daysLeft <= 30).length;
+        const completed = all.filter((i) => i.meta.status === 'Completed').length;
+
+        // KPI Strip
+        document.getElementById('staff-kpi-container').innerHTML = [
+          { label: 'Total Staff', value: total, border: 'border-t-[#111827]', valCls: 'text-[#111827]', sub: 'Registered interns' },
+          { label: 'Active Now', value: active, border: 'border-t-[#1976D2]', valCls: 'text-[#1976D2]', sub: 'Currently onboard' },
+          { label: 'Ending Soon ≤ 30d', value: endingSoon, border: 'border-t-[#D32F2F]', valCls: endingSoon > 0 ? 'text-[#D32F2F]' : 'text-[#111827]', sub: 'Handover needed' },
+          { label: 'Completed', value: completed, border: 'border-t-[#15803D]', valCls: 'text-[#15803D]', sub: 'Finished tenure' },
+        ]
+          .map(
+            (c) => `
+          <div class="bg-white rounded-xl border border-[#E5E7EB] border-t-4 ${c.border} px-4 py-3 shadow-xs">
+            <div class="text-[11px] font-semibold text-[#374151]">${c.label}</div>
+            <div class="text-2xl font-extrabold ${c.valCls} tracking-tight leading-tight mt-0.5">${c.value}</div>
+            <div class="text-[10px] text-[#6B7280] mt-0.5">${c.sub}</div>
+          </div>`
+          )
+          .join('');
+
+        // Populate Staff Filter Dropdowns
+        const projSel = document.getElementById('staff-filter-project');
+        const projNames = state.projects.map((p) => p.name);
+        projSel.innerHTML = `<option value="ALL">All Projects</option>` + projNames.map((p) => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('');
+        projSel.value = projNames.includes(staffFilters.project) || staffFilters.project === 'ALL' ? staffFilters.project : 'ALL';
+
+        const roleSel = document.getElementById('staff-filter-role');
+        const roles = Array.from(new Set(state.interns.map((i) => i.role))).sort();
+        roleSel.innerHTML = `<option value="ALL">All Roles</option>` + roles.map((r) => `<option value="${escapeHtml(r)}">${escapeHtml(r)}</option>`).join('');
+        roleSel.value = roles.includes(staffFilters.role) || staffFilters.role === 'ALL' ? staffFilters.role : 'ALL';
+
+        const batchSel = document.getElementById('staff-filter-batch');
+        const batches = Array.from(new Set(state.interns.map((i) => i.batch || 'TBD'))).sort();
+        batchSel.innerHTML = `<option value="ALL">All Batches</option>` + batches.map((b) => `<option value="${escapeHtml(b)}">${escapeHtml(b)}</option>`).join('');
+        batchSel.value = batches.includes(staffFilters.batch) || staffFilters.batch === 'ALL' ? staffFilters.batch : 'ALL';
+
+        const hasFilter = staffFilters.search || staffFilters.project !== 'ALL' || staffFilters.role !== 'ALL' || staffFilters.status !== 'ALL' || staffFilters.batch !== 'ALL';
+        document.getElementById('btn-staff-clear-filters').classList.toggle('hidden', !hasFilter);
+
+        document.querySelectorAll('.staff-view-tab').forEach((t) => {
+          const isActive = t.getAttribute('data-staff-view') === staffView;
+          t.className = isActive
+            ? 'staff-view-tab px-2.5 py-1 text-xs font-semibold rounded-md transition cursor-pointer bg-white text-[#111827] shadow-xs'
+            : 'staff-view-tab px-2.5 py-1 text-xs font-medium rounded-md transition cursor-pointer text-[#374151]';
+        });
+
+        const list = getFilteredStaff();
+        const container = document.getElementById('staff-view-container');
+
+        if (list.length === 0) {
+          container.innerHTML = `<div class="bg-white rounded-xl border border-[#E5E7EB] p-10 text-center text-sm text-[#6B7280]">No staff records match your current filters.</div>`;
+          return;
+        }
+
+        const badgeClass = (status) => {
+          if (status === 'Ending Soon') return 'bg-[#FEF2F2] text-[#D32F2F] border border-[#FECACA]';
+          if (status === 'Active') return 'bg-[#EFF6FF] text-[#1D4ED8] border border-[#BFDBFE]';
+          if (status === 'Completed') return 'bg-[#F0FDF4] text-[#15803D] border border-[#BBF7D0]';
+          if (status === 'Upcoming') return 'bg-[#FEFCE8] text-[#A16207] border border-[#FEF08A]';
+          return 'bg-[#F3F4F6] text-[#374151] border border-[#E5E7EB]';
+        };
+
+        if (staffView === 'cards') {
+          container.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">` + list.map((i) => {
+            const rc = getRoleColor(i.role);
+            return `
+            <div data-staff-edit="${i.id}" class="bg-white rounded-xl border border-[#E5E7EB] p-4 shadow-xs hover:shadow-md hover:border-[#D32F2F] transition cursor-pointer flex flex-col gap-3">
+              <div class="flex items-start justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="w-10 h-10 rounded-full flex items-center justify-center text-xs font-bold shrink-0 border" style="background:${rc.bg};color:${rc.text};border-color:${rc.border};">${getInitials(i.name)}</div>
+                  <div class="min-w-0">
+                    <div class="text-sm font-bold text-[#111827] truncate">${escapeHtml(i.name)}</div>
+                    <div class="text-xs text-[#6B7280] truncate">${escapeHtml(i.project)} &bull; ${escapeHtml(i.batch || 'TBD')}</div>
+                  </div>
+                </div>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0 ${badgeClass(i.meta.status)}">${i.meta.label}</span>
+              </div>
+              <div class="text-xs text-[#374151] space-y-1 bg-[#F9FAFB] rounded-lg p-2.5 border border-[#E5E7EB]">
+                <div class="truncate"><span class="font-semibold text-[#111827]">Email:</span> ${escapeHtml(i.email || '—')}</div>
+                <div class="truncate"><span class="font-semibold text-[#111827]">Phone:</span> ${escapeHtml(i.phone || '—')}</div>
+                <div class="truncate"><span class="font-semibold text-[#111827]">Uni:</span> ${escapeHtml(i.university || '—')} ${i.course ? `(${escapeHtml(i.course)})` : ''}</div>
+              </div>
+              <div class="flex items-center justify-between text-xs pt-1 border-t border-[#E5E7EB]">
+                <span class="text-[#6B7280]">${formatDM(i.startDate) || 'TBD'} – ${formatDM(i.endDate) || 'TBD'}</span>
+                <div class="flex items-center gap-2">
+                  <span class="px-2 py-0.5 rounded text-[10px] font-semibold" style="background:${rc.bg};color:${rc.text};">${escapeHtml(i.role)}</span>
+                  <button type="button" data-staff-delete="${i.id}" class="text-[#D32F2F] hover:underline font-semibold cursor-pointer">Delete</button>
+                </div>
+              </div>
+            </div>`;
+          }).join('') + `</div>`;
+        } else {
+          container.innerHTML = `
+          <div class="bg-white rounded-xl border border-[#E5E7EB] shadow-xs overflow-hidden">
+            <div class="overflow-x-auto custom-scrollbar">
+              <table class="w-full text-left border-collapse">
+                <thead class="bg-[#F3F4F6] text-[11px] font-bold text-[#374151] uppercase tracking-wider">
+                  <tr>
+                    <th class="px-4 py-3">Staff</th>
+                    <th class="px-4 py-3">Contact</th>
+                    <th class="px-4 py-3">Role &amp; Project</th>
+                    <th class="px-4 py-3">Batch</th>
+                    <th class="px-4 py-3">University &amp; Course</th>
+                    <th class="px-4 py-3">Duration</th>
+                    <th class="px-4 py-3">Status</th>
+                    <th class="px-4 py-3 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${list.map((i) => {
+                    const rc = getRoleColor(i.role);
+                    return `
+                    <tr data-staff-edit="${i.id}" class="border-t border-[#E5E7EB] hover:bg-[#F9FAFB] transition cursor-pointer">
+                      <td class="px-4 py-3">
+                        <div class="flex items-center gap-2.5">
+                          <div class="w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-bold shrink-0 border" style="background:${rc.bg};color:${rc.text};border-color:${rc.border};">${getInitials(i.name)}</div>
+                          <span class="text-xs font-bold text-[#111827] whitespace-nowrap">${escapeHtml(i.name)}</span>
+                        </div>
+                      </td>
+                      <td class="px-4 py-3 text-xs">
+                        <div class="text-[#111827]">${escapeHtml(i.email || '—')}</div>
+                        <div class="text-[#6B7280] text-[11px]">${escapeHtml(i.phone || '—')}</div>
+                      </td>
+                      <td class="px-4 py-3 text-xs">
+                        <span class="inline-block px-2 py-0.5 rounded text-[10px] font-semibold mr-1" style="background:${rc.bg};color:${rc.text};">${escapeHtml(i.role)}</span>
+                        <span class="text-[#374151] font-medium">${escapeHtml(i.project)}</span>
+                      </td>
+                      <td class="px-4 py-3 text-xs text-[#374151] whitespace-nowrap">${escapeHtml(i.batch || 'TBD')}</td>
+                      <td class="px-4 py-3 text-xs">
+                        <div class="text-[#111827]">${escapeHtml(i.university || '—')}</div>
+                        <div class="text-[#6B7280] text-[11px]">${escapeHtml(i.course || '')}</div>
+                      </td>
+                      <td class="px-4 py-3 text-xs whitespace-nowrap">
+                        <div class="text-[#111827] font-medium">${formatFullDate(i.startDate)} – ${formatFullDate(i.endDate)}</div>
+                        <div class="text-[#6B7280] text-[11px]">${i.meta.label}</div>
+                      </td>
+                      <td class="px-4 py-3 whitespace-nowrap">
+                        <span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold ${badgeClass(i.meta.status)}">${i.meta.status}</span>
+                      </td>
+                      <td class="px-4 py-3 text-right whitespace-nowrap space-x-2">
+                        <button type="button" data-staff-edit="${i.id}" class="text-xs font-semibold text-[#111827] hover:text-[#D32F2F] cursor-pointer">Edit</button>
+                        <button type="button" data-staff-delete="${i.id}" class="text-xs font-semibold text-[#D32F2F] hover:underline cursor-pointer">Delete</button>
+                      </td>
+                    </tr>`;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>`;
+        }
+
+        // Bind Staff Edit & Delete
+        container.querySelectorAll('[data-staff-edit]').forEach((el) => {
+          el.addEventListener('click', (e) => {
+            e.stopPropagation();
+            openInternModal(el.getAttribute('data-staff-edit'));
+          });
+        });
+        container.querySelectorAll('[data-staff-delete]').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const id = btn.getAttribute('data-staff-delete');
+            const target = state.interns.find((i) => i.id === id);
+            if (!target) return;
+            openConfirm('Delete Staff', `Remove "${target.name}" from ${target.project}?`, () => {
+              state.interns = state.interns.filter((i) => i.id !== id);
+              saveState();
+              renderAll();
+              showToast(`Removed ${target.name}`);
+            });
+          });
+        });
+      }
+
+      // -------------------- INTERN MODAL --------------------
+      const internModal = document.getElementById('intern-modal');
+      const internForm = document.getElementById('intern-form');
+      const fId = document.getElementById('field-id');
+      const fName = document.getElementById('field-name');
+      const fProject = document.getElementById('field-project');
+      const fRole = document.getElementById('field-role');
+      const fBatch = document.getElementById('field-batch');
+      const fStart = document.getElementById('field-start');
+      const fEnd = document.getElementById('field-end');
+      const fEmail = document.getElementById('field-email');
+      const fPhone = document.getElementById('field-phone');
+      const fUniversity = document.getElementById('field-university');
+      const fCourse = document.getElementById('field-course');
+      const fSupervisor = document.getElementById('field-supervisor');
+      const fEmergency = document.getElementById('field-emergency');
+      const fNotes = document.getElementById('field-notes');
+      const btnDelIntern = document.getElementById('btn-delete-intern');
+      const fError = document.getElementById('intern-form-error');
+
+      function updatePreview() {
+        const dEl = document.getElementById('live-preview-dates');
+        const daysEl = document.getElementById('live-preview-days');
+        if (!fStart.value || !fEnd.value) {
+          dEl.textContent = 'No dates set (will display as empty TBD row)';
+          daysEl.textContent = 'TBD';
+          return;
+        }
+        if (fEnd.value < fStart.value) {
+          dEl.textContent = 'End date must be after start date';
+          daysEl.textContent = 'Invalid';
+          return;
+        }
+        const meta = getInternMeta({ startDate: fStart.value, endDate: fEnd.value });
+        dEl.textContent = `${formatDM(fStart.value)} → ${formatDM(fEnd.value)}`;
+        daysEl.textContent = meta.label;
+      }
+
+      function openInternModal(id = null, presetProject = '') {
+        fError.classList.add('hidden');
+        if (id) {
+          const item = state.interns.find((i) => i.id === id);
+          if (!item) return;
+          document.getElementById('intern-modal-title').textContent = `Edit ${item.name}`;
+          fId.value = item.id;
+          fName.value = item.name;
+          fProject.value = item.project;
+          fRole.value = item.role;
+          fBatch.value = item.batch || '';
+          fStart.value = item.startDate || '';
+          fEnd.value = item.endDate || '';
+          fEmail.value = item.email || '';
+          fPhone.value = item.phone || '';
+          fUniversity.value = item.university || '';
+          fCourse.value = item.course || '';
+          fSupervisor.value = item.supervisor || '';
+          fEmergency.value = item.emergency || '';
+          fNotes.value = item.notes || '';
+          btnDelIntern.classList.remove('hidden');
+        } else {
+          document.getElementById('intern-modal-title').textContent = 'Add New Staff';
+          internForm.reset();
+          fId.value = '';
+          fProject.value = presetProject || (state.projects[0]?.name || '');
+          fBatch.value = 'Batch Sept 2026';
+          btnDelIntern.classList.add('hidden');
+        }
+        updatePreview();
+        internModal.classList.remove('hidden');
+        internModal.classList.add('flex');
+      }
+
+      function closeInternModal() {
+        internModal.classList.add('hidden');
+        internModal.classList.remove('flex');
+      }
+
+      fStart.addEventListener('change', updatePreview);
+      fEnd.addEventListener('change', updatePreview);
+      document.getElementById('btn-close-intern-modal').addEventListener('click', closeInternModal);
+      document.getElementById('btn-cancel-intern').addEventListener('click', closeInternModal);
+
+      internForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        fError.classList.add('hidden');
+        if ((fStart.value && !fEnd.value) || (!fStart.value && fEnd.value)) {
+          fError.textContent = 'Please provide both Start Date and End Date, or leave both blank for TBD.';
+          fError.classList.remove('hidden');
+          return;
+        }
+        if (fStart.value && fEnd.value && fEnd.value < fStart.value) {
+          fError.textContent = 'End Date cannot be earlier than Start Date.';
+          fError.classList.remove('hidden');
+          return;
+        }
+
+        const projName = fProject.value.trim();
+        if (!state.projects.some((p) => p.name.toLowerCase() === projName.toLowerCase())) {
+          state.projects.push({ name: projName, status: 'ACTIVE' });
+        }
+
+        const record = {
+          id: fId.value || `i-${Date.now()}`,
+          name: fName.value.trim(),
+          project: projName,
+          role: fRole.value.trim(),
+          batch: fBatch.value.trim() || 'TBD',
+          startDate: fStart.value || null,
+          endDate: fEnd.value || null,
+          email: fEmail.value.trim(),
+          phone: fPhone.value.trim(),
+          university: fUniversity.value.trim(),
+          course: fCourse.value.trim(),
+          supervisor: fSupervisor.value.trim(),
+          emergency: fEmergency.value.trim(),
+          notes: fNotes.value.trim(),
+        };
+
+        if (fId.value) {
+          const idx = state.interns.findIndex((i) => i.id === fId.value);
+          if (idx > -1) state.interns[idx] = record;
+          showToast(`Updated ${record.name}`);
+        } else {
+          state.interns.push(record);
+          showToast(`Added ${record.name}`);
+        }
+
+        saveState();
+        closeInternModal();
+        renderAll();
+      });
+
+      btnDelIntern.addEventListener('click', () => {
+        const id = fId.value;
+        const target = state.interns.find((i) => i.id === id);
+        if (!target) return;
+        closeInternModal();
+        openConfirm('Delete Intern', `Remove "${target.name}" from ${target.project}?`, () => {
+          state.interns = state.interns.filter((i) => i.id !== id);
+          saveState();
+          renderAll();
+          showToast(`Removed ${target.name}`);
+        });
+      });
+
+      // -------------------- PROJECT MODAL --------------------
+      const projectModal = document.getElementById('project-modal');
+      const projectForm = document.getElementById('project-form');
+      function openProjectModal() {
+        projectForm.reset();
+        document.getElementById('project-form-error').classList.add('hidden');
+        projectModal.classList.remove('hidden');
+        projectModal.classList.add('flex');
+      }
+      function closeProjectModal() {
+        projectModal.classList.add('hidden');
+        projectModal.classList.remove('flex');
+      }
+      document.getElementById('btn-add-project').addEventListener('click', openProjectModal);
+      document.getElementById('btn-close-project-modal').addEventListener('click', closeProjectModal);
+      document.getElementById('btn-cancel-project').addEventListener('click', closeProjectModal);
+
+      projectForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = document.getElementById('field-proj-name').value.trim();
+        const status = document.getElementById('field-proj-status').value;
+        if (state.projects.some((p) => p.name.toLowerCase() === name.toLowerCase())) {
+          const err = document.getElementById('project-form-error');
+          err.textContent = 'A project with that name already exists.';
+          err.classList.remove('hidden');
+          return;
+        }
+        state.projects.push({ name, status });
+        saveState();
+        closeProjectModal();
+        renderAll();
+        showToast(`Added project ${name}`);
+      });
+
+      // -------------------- CONFIRM MODAL & TOAST --------------------
+      const confirmModal = document.getElementById('confirm-modal');
+      function openConfirm(title, message, onOk) {
+        document.getElementById('confirm-title').textContent = title;
+        document.getElementById('confirm-message').textContent = message;
+        pendingConfirm = onOk;
+        confirmModal.classList.remove('hidden');
+        confirmModal.classList.add('flex');
+      }
+      function closeConfirm() {
+        confirmModal.classList.add('hidden');
+        confirmModal.classList.remove('flex');
+        pendingConfirm = null;
+      }
+      document.getElementById('btn-confirm-cancel').addEventListener('click', closeConfirm);
+      document.getElementById('btn-confirm-ok').addEventListener('click', () => {
+        if (typeof pendingConfirm === 'function') pendingConfirm();
+        closeConfirm();
+      });
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        document.getElementById('toast-message').textContent = msg;
+        el.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
+      }
+
+      // -------------------- EXPORT CSV --------------------
+      function exportStaffCsv(rows) {
+        const headers = ['Name', 'Project', 'Role', 'Batch', 'Start Date', 'End Date', 'Status', 'Days Left', 'Email', 'Phone', 'University', 'Course', 'Supervisor', 'Emergency Contact', 'Notes'];
+        const lines = [headers.join(',')];
+        rows.forEach((i) => {
+          lines.push([
+            i.name, i.project, i.role, i.batch || 'TBD', i.startDate || '', i.endDate || '', i.meta.status, i.meta.label,
+            i.email || '', i.phone || '', i.university || '', i.course || '', i.supervisor || '', i.emergency || '', i.notes || ''
+          ].map((v) => `"${String(v).replace(/"/g, '""')}"`).join(','));
+        });
+        const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `intern_staff_directory_${TODAY_STR}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('Exported CSV');
+      }
+
+      document.getElementById('btn-export-csv').addEventListener('click', () => {
+        exportStaffCsv(currentPage === 'staff' ? getFilteredStaff() : getFilteredInterns());
+      });
+      document.getElementById('btn-export-staff-csv').addEventListener('click', () => {
+        exportStaffCsv(getFilteredStaff());
+      });
+
+      // -------------------- STAFF DIRECTORY EVENTS --------------------
+      document.getElementById('staff-search').addEventListener('input', (e) => {
+        staffFilters.search = e.target.value;
+        renderStaffDirectory();
+      });
+      document.getElementById('staff-filter-project').addEventListener('change', (e) => {
+        staffFilters.project = e.target.value;
+        renderStaffDirectory();
+      });
+      document.getElementById('staff-filter-role').addEventListener('change', (e) => {
+        staffFilters.role = e.target.value;
+        renderStaffDirectory();
+      });
+      document.getElementById('staff-filter-status').addEventListener('change', (e) => {
+        staffFilters.status = e.target.value;
+        renderStaffDirectory();
+      });
+      document.getElementById('staff-filter-batch').addEventListener('change', (e) => {
+        staffFilters.batch = e.target.value;
+        renderStaffDirectory();
+      });
+      document.getElementById('btn-staff-clear-filters').addEventListener('click', () => {
+        staffFilters = { search: '', project: 'ALL', role: 'ALL', status: 'ALL', batch: 'ALL' };
+        document.getElementById('staff-search').value = '';
+        renderStaffDirectory();
+      });
+      document.querySelectorAll('.staff-view-tab').forEach((tab) => {
+        tab.addEventListener('click', () => {
+          staffView = tab.getAttribute('data-staff-view');
+          renderStaffDirectory();
+        });
+      });
+
+      // -------------------- GLOBAL EVENTS --------------------
+      document.getElementById('btn-add-intern').addEventListener('click', () => openInternModal(null));
+      document.getElementById('btn-reset-data').addEventListener('click', () => {
+        openConfirm('Reset Sample Data', 'Restore the original projects and intern timeline from your reference image?', () => {
+          state = JSON.parse(JSON.stringify(DEFAULT_DATA));
+          saveState();
+          filters = { search: '', batch: 'ALL', role: 'ALL', kpi: 'ALL' };
+          renderAll();
+          showToast('Sample data restored');
+        });
+      });
+
+      document.getElementById('btn-clear-filters').addEventListener('click', () => {
+        filters = { search: '', batch: 'ALL', role: 'ALL', kpi: 'ALL' };
+        document.getElementById('filter-search').value = '';
+        renderAll();
+      });
+
+      document.getElementById('filter-search').addEventListener('input', (e) => {
+        filters.search = e.target.value;
+        renderAll();
+      });
+      document.getElementById('filter-batch').addEventListener('change', (e) => {
+        filters.batch = e.target.value;
+        renderAll();
+      });
+      document.getElementById('filter-role').addEventListener('change', (e) => {
+        filters.role = e.target.value;
+        renderAll();
+      });
+
+      document.querySelectorAll('.view-tab').forEach((tab) => {
+        tab.addEventListener('click', () => {
+          currentView = tab.getAttribute('data-view');
+          renderAll();
+        });
+      });
+
+      internModal.addEventListener('click', (e) => { if (e.target === internModal) closeInternModal(); });
+      projectModal.addEventListener('click', (e) => { if (e.target === projectModal) closeProjectModal(); });
+      confirmModal.addEventListener('click', (e) => { if (e.target === confirmModal) closeConfirm(); });
+
+      // Initial render
+      renderAll();
+      initFirebaseSync();
+    })();
+  </script>
+</body>
+</html>
